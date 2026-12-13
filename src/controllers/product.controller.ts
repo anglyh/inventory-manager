@@ -31,6 +31,15 @@ export default class ProductController {
     }
   }
 
+  static async addBarcode(req: Request, res: Response, next: NextFunction) {
+    try {
+      const product = await productService.addBarcode(req.user!.storeId, req.params.id as string, req.body.barcode);
+      res.status(200).json(product);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async listAllProducts(req: Request, res: Response, next: NextFunction) {
     try {
       const { limit, page, categoryId, searchTerm, stock, sort } = listProductPaginationSchema.parse(req.query)

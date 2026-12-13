@@ -13,6 +13,7 @@ export const mockProductRepo: IProductRepository = {
   count: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
+  addBarcode: vi.fn(),
   deactivate: vi.fn(),
   getStock: vi.fn(),
   findByIdForUpdate: vi.fn(),

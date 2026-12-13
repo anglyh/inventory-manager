@@ -66,7 +66,7 @@ export function errorHandler(
       const constraintMessage =
         err.constraint === 'product_store_name_unique'
           ? 'Ya existe un producto con ese nombre'
-          : err.constraint === 'product_store_barcode_unique'
+          : err.constraint === 'product_store_barcode_unique' || err.constraint === 'product_barcode_store_id_barcode_key'
             ? 'Ya existe un producto con ese código de barras'
             : 'El registro ya existe';
       const response: ApiErrorResponse = {

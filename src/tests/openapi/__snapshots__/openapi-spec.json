@@ -562,6 +562,20 @@
       }
     },
     "schemas": {
+      "AddProductBarcode": {
+        "properties": {
+          "barcode": {
+            "example": "7750182009999",
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "barcode"
+        ],
+        "type": "object"
+      },
       "ApiError": {
         "properties": {
           "error": {
@@ -1572,6 +1586,20 @@
             "maxLength": 50,
             "type": "string"
           },
+          "barcodes": {
+            "description": "Lista completa de códigos de barras asociados al producto (el primero se guarda también en barcode).",
+            "example": [
+              "7501030300050",
+              "7750182005814"
+            ],
+            "items": {
+              "example": "7501030300050",
+              "maxLength": 50,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
           "categoryId": {
             "example": "550e8400-e29b-41d4-a716-446655440000",
             "format": "uuid",
@@ -2539,6 +2567,12 @@
             "nullable": true,
             "type": "string"
           },
+          "barcodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "categoryId": {
             "format": "uuid",
             "nullable": true,
@@ -2579,6 +2613,7 @@
           "id",
           "name",
           "barcode",
+          "barcodes",
           "salePrice",
           "unitCostAvg",
           "minStock",
@@ -2594,6 +2629,12 @@
           "barcode": {
             "nullable": true,
             "type": "string"
+          },
+          "barcodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "categoryId": {
             "format": "uuid",
@@ -2628,6 +2669,7 @@
           "name",
           "salePrice",
           "barcode",
+          "barcodes",
           "stock",
           "categoryId",
           "categoryName",
@@ -2664,6 +2706,12 @@
                 "barcode": {
                   "nullable": true,
                   "type": "string"
+                },
+                "barcodes": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 "categoryId": {
                   "format": "uuid",
@@ -2707,6 +2755,7 @@
                 "id",
                 "name",
                 "barcode",
+                "barcodes",
                 "salePrice",
                 "unitCostAvg",
                 "minStock",
@@ -4265,6 +4314,20 @@
             "maxLength": 50,
             "nullable": true,
             "type": "string"
+          },
+          "barcodes": {
+            "description": "Lista completa de códigos de barras asociados al producto (el primero se guarda también en barcode).",
+            "example": [
+              "7501030300050",
+              "7750182005814"
+            ],
+            "items": {
+              "example": "7501030300050",
+              "maxLength": 50,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
           },
           "categoryId": {
             "example": "550e8400-e29b-41d4-a716-446655440000",
@@ -6973,6 +7036,93 @@
           }
         ],
         "summary": "Actualizar un producto existente",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/api/product/{id}/barcodes": {
+      "post": {
+        "description": "Agrega un nuevo código de barras al producto (útil para empaques temporales o ediciones especiales del mismo producto). Si el producto no tenía código principal, también lo guarda en barcode.",
+        "parameters": [
+          {
+            "description": "ID UUID del producto",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddProductBarcode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Product"
+                    },
+                    {
+                      "properties": {
+                        "stock": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "stock"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Producto actualizado con su lista completa de códigos de barras."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Asociar un código de barras adicional a un producto existente",
         "tags": [
           "Products"
         ]

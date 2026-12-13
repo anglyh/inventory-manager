@@ -1,5 +1,6 @@
 import z from 'zod';
 import {
+  addProductBarcodeSchema,
   barcodeLookupParamSchema,
   barcodeLookupSchema,
   bulkCreateProductsResultSchema,
@@ -133,6 +134,24 @@ registry.registerPath({
   responses: {
     200: jsonResponse('Producto con stock actual.', productWithStockSchema),
     ...standardErrors(),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: `${basePath}/{id}/barcodes`,
+  summary: 'Asociar un código de barras adicional a un producto existente',
+  description: 'Agrega un nuevo código de barras al producto (útil para empaques temporales o ediciones especiales del mismo producto). Si el producto no tenía código principal, también lo guarda en barcode.',
+  tags,
+  security: bearerAuth,
+  request: { params: idParams('ID UUID del producto'), body: jsonBody(addProductBarcodeSchema) },
+  responses: {
+    ...adminOnly,
+    200: jsonResponse('Producto actualizado con su lista completa de códigos de barras.', productWithStockSchema),
+    ...commonErrors,
+    404: errorRef('NotFound'),
+    409: errorRef('Conflict'),
+    422: errorRef('ValidationError'),
   },
 });
 

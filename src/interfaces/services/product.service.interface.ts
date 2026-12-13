@@ -17,6 +17,7 @@ import type { PaginatedResult } from '../../types/api.types.js';
 export interface IProductService {
   create(storeId: string, productData: CreateProductDTO): Promise<Product>;
   bulkCreate(storeId: string, data: BulkCreateProductsDTO): Promise<BulkCreateProductsResult>;
+  addBarcode(storeId: string, productId: string, barcode: string): Promise<ProductWithStock>;
   getById(storeId: string, id: string): Promise<ProductWithStock>;
   listAll(filters: ListProductFilters): Promise<PaginatedResult<ProductListItem>>;
   update(storeId: string, id: string, data: UpdateProductDTO): Promise<Product>;

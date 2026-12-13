@@ -5,12 +5,33 @@ import { TABLES, VIEWS } from '../db/tables.js';
 import type { Product, ProductWithStock, ProductListItem, ProductSearchItem, ProductOption } from '../models/product.model.js';
 import type { CreateProductDTO, UpdateProductDTO } from '../schemas/product.schema.js';
 import { snakeToCamel } from '../utils/mapper.js';
-import { NotFoundError } from '../errors/app.error.js';
+import { ConflictError, NotFoundError } from '../errors/app.error.js';
 import type { IProductRepository, ListProductQuery, ProductCountQuery } from '../interfaces/repositories/product.repository.interface.js';
+
+const BARCODES_SELECT = `COALESCE(
+  (SELECT array_agg(pb.barcode ORDER BY pb.created_at ASC, pb.barcode ASC)
+   FROM ${TABLES.PRODUCT_BARCODE} pb
+   WHERE pb.product_id = p.id),
+  CASE WHEN p.barcode IS NOT NULL THEN ARRAY[p.barcode] ELSE ARRAY[]::varchar[] END
+) AS barcodes`;
+
+/** Normaliza y deduplica códigos preservando el orden. Si `barcodes` viene definido tiene prioridad sobre `barcode`. */
+function normalizeBarcodes(barcode?: string | null, barcodes?: string[]): string[] {
+  const rawList = barcodes !== undefined ? barcodes : barcode ? [barcode] : [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of rawList) {
+    const cleaned = raw.trim();
+    if (!cleaned || seen.has(cleaned)) continue;
+    seen.add(cleaned);
+    result.push(cleaned);
+  }
+  return result;
+}
 
 export default class ProductRepository implements IProductRepository {
   async findById(productId: string, client?: PoolClient): Promise<ProductWithStock | null> {
-    const text = `SELECT *, COALESCE(unit_cost_avg, 0) AS unit_cost_avg FROM ${VIEWS.PRODUCT_WITH_STOCK} WHERE id = $1`
+    const text = `SELECT p.*, COALESCE(p.unit_cost_avg, 0) AS unit_cost_avg, ${BARCODES_SELECT} FROM ${VIEWS.PRODUCT_WITH_STOCK} p WHERE p.id = $1`
     const params = [productId]
     const { rows } = client
       ? await client.query(text, params)
@@ -20,7 +41,7 @@ export default class ProductRepository implements IProductRepository {
   }
 
   async findForStore(storeId: string, productId: string, client?: PoolClient): Promise<ProductWithStock | null> {
-    const sql = `SELECT * FROM ${VIEWS.PRODUCT_WITH_STOCK} WHERE store_id = $1 AND id = $2`;
+    const sql = `SELECT p.*, ${BARCODES_SELECT} FROM ${VIEWS.PRODUCT_WITH_STOCK} p WHERE p.store_id = $1 AND p.id = $2`;
     const result = client
       ? await client.query(sql, [storeId, productId])
       : await query(sql, [storeId, productId]);
@@ -28,9 +49,13 @@ export default class ProductRepository implements IProductRepository {
   }
 
   async findByBarcode(storeId: string, barcode: string): Promise<Pick<Product, 'id' | 'name'> | null> {
-    // Includes deactivated products: the barcode stays unique per store for them too.
+    // Includes deactivated products and secondary barcodes: every barcode stays unique per store.
     const { rows } = await query(
-      `SELECT id, name FROM ${TABLES.PRODUCT} WHERE store_id = $1 AND barcode = $2 LIMIT 1`,
+      `SELECT p.id, p.name
+       FROM ${TABLES.PRODUCT} p
+       LEFT JOIN ${TABLES.PRODUCT_BARCODE} pb ON pb.product_id = p.id
+       WHERE p.store_id = $1 AND (pb.barcode = $2 OR p.barcode = $2)
+       LIMIT 1`,
       [storeId, barcode],
     );
     return rows[0] ? snakeToCamel(rows[0]) : null;
@@ -46,19 +71,28 @@ export default class ProductRepository implements IProductRepository {
   }
 
   /**
-   * Devuelve todos los nombres (en minúsculas) y códigos de barras existentes en la tienda,
-   * incluidos los desactivados, ya que los índices únicos aplican sobre toda la tabla.
+   * Devuelve todos los nombres (en minúsculas) y códigos de barras existentes en la tienda
+   * (incluidos secundarios y desactivados), ya que los índices únicos aplican sobre toda la tienda.
    */
   async findExistingNamesAndBarcodes(storeId: string, client: PoolClient): Promise<{ names: Set<string>; barcodes: Set<string> }> {
-    const { rows } = await client.query<{ lower_name: string; barcode: string | null }>(
-      `SELECT lower(name) AS lower_name, barcode FROM ${TABLES.PRODUCT} WHERE store_id = $1`,
-      [storeId],
-    );
+    const [prodRes, bcRes] = await Promise.all([
+      client.query<{ lower_name: string; barcode: string | null }>(
+        `SELECT lower(name) AS lower_name, barcode FROM ${TABLES.PRODUCT} WHERE store_id = $1`,
+        [storeId],
+      ),
+      client.query<{ barcode: string }>(
+        `SELECT barcode FROM ${TABLES.PRODUCT_BARCODE} WHERE store_id = $1`,
+        [storeId],
+      ),
+    ]);
     const names = new Set<string>();
     const barcodes = new Set<string>();
-    for (const row of rows) {
+    for (const row of prodRes.rows) {
       names.add(row.lower_name);
       if (row.barcode) barcodes.add(row.barcode);
+    }
+    for (const row of bcRes.rows) {
+      barcodes.add(row.barcode);
     }
     return { names, barcodes };
   }
@@ -105,6 +139,7 @@ export default class ProductRepository implements IProductRepository {
         p.id,
         p.name,
         p.barcode,
+        ${BARCODES_SELECT},
         p.sale_price,
         COALESCE(p.unit_cost_avg, 0) AS unit_cost_avg,
         p.stock,
@@ -125,20 +160,35 @@ export default class ProductRepository implements IProductRepository {
   }
 
   async create(storeId: string, productData: CreateProductDTO, client: PoolClient): Promise<Product> {
-    const { name, salePrice, minStock, barcode, categoryId } = productData;
+    const { name, salePrice, minStock, barcode, barcodes, categoryId } = productData;
+    const normalizedBarcodes = normalizeBarcodes(barcode, barcodes);
+    const primaryBarcode = normalizedBarcodes[0] ?? null;
+
     const result = await client.query(`
       INSERT INTO ${TABLES.PRODUCT} (store_id, name, sale_price, barcode, min_stock, category_id)
       VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING *
-      `, [storeId, name.trim(), salePrice, barcode?.trim() || null, minStock, categoryId ?? null]
+      `, [storeId, name.trim(), salePrice, primaryBarcode, minStock, categoryId ?? null]
     );
 
-    return snakeToCamel(result.rows[0])
+    const created = snakeToCamel(result.rows[0]) as Product;
+    for (const code of normalizedBarcodes) {
+      await client.query(
+        `INSERT INTO ${TABLES.PRODUCT_BARCODE} (store_id, product_id, barcode) VALUES ($1, $2, $3)`,
+        [storeId, created.id, code],
+      );
+    }
+
+    return { ...created, barcodes: normalizedBarcodes };
   }
 
   async update(storeId: string, id: string, productData: UpdateProductDTO, client: PoolClient): Promise<Product> {
-    const { name, salePrice, barcode, minStock, categoryId } = productData;
-    const params = [name.trim(), salePrice, barcode?.trim() || null, minStock ?? null, categoryId ?? null, id, storeId, barcode !== undefined, categoryId !== undefined];
+    const { name, salePrice, barcode, barcodes, minStock, categoryId } = productData;
+    const updateBarcodes = barcodes !== undefined || barcode !== undefined;
+    const normalizedBarcodes = updateBarcodes ? normalizeBarcodes(barcode, barcodes) : [];
+    const primaryBarcode = normalizedBarcodes[0] ?? null;
+
+    const params = [name.trim(), salePrice, primaryBarcode, minStock ?? null, categoryId ?? null, id, storeId, updateBarcodes, categoryId !== undefined];
     const text = `
       UPDATE ${TABLES.PRODUCT}
         SET name = $1,
@@ -152,7 +202,60 @@ export default class ProductRepository implements IProductRepository {
 
     const { rows } = await client.query(text, params);
     if (!rows[0]) throw new NotFoundError('El producto no existe');
-    return snakeToCamel(rows[0]);
+
+    let finalBarcodes: string[];
+    if (updateBarcodes) {
+      await client.query(
+        `DELETE FROM ${TABLES.PRODUCT_BARCODE} WHERE store_id = $1 AND product_id = $2`,
+        [storeId, id],
+      );
+      for (const code of normalizedBarcodes) {
+        await client.query(
+          `INSERT INTO ${TABLES.PRODUCT_BARCODE} (store_id, product_id, barcode) VALUES ($1, $2, $3)`,
+          [storeId, id, code],
+        );
+      }
+      finalBarcodes = normalizedBarcodes;
+    } else {
+      const bcRes = await client.query<{ barcode: string }>(
+        `SELECT barcode FROM ${TABLES.PRODUCT_BARCODE} WHERE product_id = $1 ORDER BY created_at ASC, barcode ASC`,
+        [id],
+      );
+      finalBarcodes = bcRes.rows.map(r => r.barcode);
+    }
+
+    return { ...(snakeToCamel(rows[0]) as Product), barcodes: finalBarcodes };
+  }
+
+  async addBarcode(storeId: string, productId: string, rawBarcode: string, client: PoolClient): Promise<ProductWithStock> {
+    const cleanBarcode = rawBarcode.trim();
+    const existing = await this.findForStore(storeId, productId, client);
+    if (!existing) throw new NotFoundError('El producto no existe');
+
+    // Comprobar si otro producto de la tienda ya usa este código.
+    const conflictRes = await client.query<{ product_id: string }>(
+      `SELECT product_id FROM ${TABLES.PRODUCT_BARCODE} WHERE store_id = $1 AND barcode = $2 LIMIT 1`,
+      [storeId, cleanBarcode],
+    );
+    if (conflictRes.rows[0] && conflictRes.rows[0].product_id !== productId) {
+      throw new ConflictError('Ya existe un producto con ese código de barras');
+    }
+
+    await client.query(
+      `INSERT INTO ${TABLES.PRODUCT_BARCODE} (store_id, product_id, barcode)
+       VALUES ($1, $2, $3)
+       ON CONFLICT (store_id, barcode) DO NOTHING`,
+      [storeId, productId, cleanBarcode],
+    );
+
+    if (!existing.barcode) {
+      await client.query(
+        `UPDATE ${TABLES.PRODUCT} SET barcode = $1 WHERE store_id = $2 AND id = $3`,
+        [cleanBarcode, storeId, productId],
+      );
+    }
+
+    return (await this.findForStore(storeId, productId, client))!;
   }
 
   /**
@@ -230,6 +333,7 @@ export default class ProductRepository implements IProductRepository {
       p.name,
       p.sale_price,
       p.barcode,
+      ${BARCODES_SELECT},
       p.stock,
       p.category_id,
       c.name AS category_name,

@@ -28,6 +28,7 @@ export interface IProductRepository {
   count(filters: ProductCountQuery): Promise<number>;
   create(storeId: string, productData: CreateProductDTO, client: PoolClient): Promise<Product>;
   update(storeId: string, id: string, productData: UpdateProductDTO, client: PoolClient): Promise<Product>;
+  addBarcode(storeId: string, productId: string, barcode: string, client: PoolClient): Promise<ProductWithStock>;
   deactivate(storeId: string, id: string): Promise<void>;
   getStock(productId: string, client?: PoolClient): Promise<number>;
   findByIdForUpdate(productId: string, client: PoolClient): Promise<Product>;

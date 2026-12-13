@@ -6,6 +6,7 @@ export interface Product {
   name: string;
   salePrice: string;
   barcode: string | null;
+  barcodes: string[];
   unitCostAvg: string | null;
   minStock: number;
   categoryId: Category["id"] | null;
@@ -22,7 +23,7 @@ export type ProductListItem = Omit<ProductWithStock, 'storeId'> & {
 }
 
 export type ProductSearchItem = Pick<Product, 'id' | 'name' | 'salePrice'>;
-export type ProductOption = ProductSearchItem & Pick<ProductWithStock, 'barcode' | 'stock'> & {
+export type ProductOption = ProductSearchItem & Pick<ProductWithStock, 'barcode' | 'barcodes' | 'stock'> & {
   categoryId: string | null;
   categoryName: string | null;
   hasMovements: boolean;

@@ -2,6 +2,7 @@ export const TABLES = {
   STORE: "store",
   USER: "app_user",
   PRODUCT: "product",
+  PRODUCT_BARCODE: "product_barcode",
   INVENTORY_MOVEMENT: "inventory_movement",
   INVENTORY_MOVEMENT_ITEM: "inventory_movement_item",
   CATEGORY: "category",

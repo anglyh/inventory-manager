@@ -11,6 +11,8 @@ const salePriceSchema = z.number('Precio de venta requerido').nonnegative('Preci
 const minStockSchema = z.number('Stock mínimo debe ser un número').int('Debe ser un número entero').nonnegative('No puede ser negativo')
   .meta({ example: 10 });
 const barcodeSchema = z.string().max(50, 'Máximo 50 caracteres').meta({ example: '7501030300050' });
+const barcodesSchema = z.array(barcodeSchema).max(20, 'Máximo 20 códigos de barras por producto')
+  .meta({ description: 'Lista completa de códigos de barras asociados al producto (el primero se guarda también en barcode).', example: ['7501030300050', '7750182005814'] });
 const categoryIdSchema = z.uuid('ID de categoría inválido').nullable().optional()
   .meta({ example: '550e8400-e29b-41d4-a716-446655440000' });
 
@@ -18,6 +20,7 @@ export const createProductSchema = z.object({
   name: nameSchema,
   minStock: minStockSchema.optional().default(5),
   barcode: barcodeSchema.optional(),
+  barcodes: barcodesSchema.optional(),
   salePrice: salePriceSchema,
   categoryId: categoryIdSchema,
 }).meta({ id: 'CreateProduct' });
@@ -25,10 +28,16 @@ export const createProductSchema = z.object({
 export const updateProductSchema = z.object({
   name: nameSchema,
   barcode: barcodeSchema.nullable().optional(),
+  barcodes: barcodesSchema.optional(),
   minStock: minStockSchema.optional(),
   salePrice: salePriceSchema,
   categoryId: categoryIdSchema,
 }).meta({ id: 'UpdateProduct' });
+
+export const addProductBarcodeSchema = z.object({
+  barcode: z.string('Código de barras requerido').trim().min(1, 'Código de barras requerido').max(50, 'Máximo 50 caracteres')
+    .meta({ example: '7750182009999' }),
+}).meta({ id: 'AddProductBarcode' });
 
 export const bulkCreateProductItemSchema = z.object({
   row: z.number().int().positive().optional()
@@ -102,6 +111,7 @@ export const listProductPaginationSchema = z.object({
 export type ListProductPagination = z.infer<typeof listProductPaginationSchema>
 export type CreateProductDTO = z.infer<typeof createProductSchema>;
 export type UpdateProductDTO = z.infer<typeof updateProductSchema>;
+export type AddProductBarcodeDTO = z.infer<typeof addProductBarcodeSchema>;
 export type BulkCreateProductItemDTO = z.infer<typeof bulkCreateProductItemSchema>;
 export type BulkCreateProductsDTO = z.infer<typeof bulkCreateProductsSchema>;
 
@@ -112,6 +122,7 @@ const productFields = {
   id: z.uuid(),
   name: z.string(),
   barcode: z.string().nullable(),
+  barcodes: z.array(z.string()),
   salePrice: moneySchema,
   unitCostAvg: moneySchema.nullable(),
   minStock: z.number().int(),
@@ -150,6 +161,7 @@ export const productSearchItemSchema = z.object(productSearchFields).meta({ id: 
 export const productOptionSchema = z.object({
   ...productSearchFields,
   barcode: z.string().nullable(),
+  barcodes: z.array(z.string()),
   stock: z.number().int(),
   categoryId: z.uuid().nullable(),
   categoryName: z.string().nullable(),

@@ -24,6 +24,10 @@ export default class ProductService implements IProductService {
     });
   }
 
+  async addBarcode(storeId: string, productId: string, barcode: string) {
+    return withTransaction(async client => this.productRepo.addBarcode(storeId, productId, barcode, client));
+  }
+
   /**
    * Crea productos en lote (importación CSV/Excel) dentro de una transacción.
    * Omite duplicados por nombre o código de barras (en la tienda o repetidos en el mismo lote)

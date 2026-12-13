@@ -30,6 +30,26 @@ export const updateProductSchema = z.object({
   categoryId: categoryIdSchema,
 }).meta({ id: 'UpdateProduct' });
 
+export const bulkCreateProductItemSchema = z.object({
+  row: z.number().int().positive().optional()
+    .meta({ description: 'Número de fila en el archivo original (1-based) para reportar el resultado.', example: 2 }),
+  name: nameSchema,
+  salePrice: salePriceSchema,
+  minStock: minStockSchema.optional().default(0),
+  barcode: barcodeSchema.nullable().optional(),
+  categoryId: categoryIdSchema,
+  categoryName: z.string().trim().min(1, 'Nombre de categoría vacío').max(100, 'Máximo 100 caracteres').nullable().optional()
+    .meta({ description: 'Nombre de la categoría (alternativa a categoryId al importar desde CSV/Excel).', example: 'Bebidas' }),
+});
+
+export const bulkCreateProductsSchema = z.object({
+  products: z.array(bulkCreateProductItemSchema)
+    .min(1, 'Debes enviar al menos un producto')
+    .max(500, 'Máximo 500 productos por importación'),
+  createMissingCategories: z.boolean().optional().default(true)
+    .meta({ description: 'Si es true, crea automáticamente las categorías indicadas por categoryName que aún no existan en la tienda.' }),
+}).meta({ id: 'BulkCreateProducts' });
+
 export const productIdParamSchema = z.object({
   id: z.uuid('ID de producto inválido')
 })
@@ -70,6 +90,8 @@ export const listProductPaginationSchema = z.object({
 export type ListProductPagination = z.infer<typeof listProductPaginationSchema>
 export type CreateProductDTO = z.infer<typeof createProductSchema>;
 export type UpdateProductDTO = z.infer<typeof updateProductSchema>;
+export type BulkCreateProductItemDTO = z.infer<typeof bulkCreateProductItemSchema>;
+export type BulkCreateProductsDTO = z.infer<typeof bulkCreateProductsSchema>;
 
 // Response schemas. NUMERIC amounts from PostgreSQL are serialized as strings.
 const moneySchema = z.string().meta({ example: '20.00' });
@@ -147,3 +169,22 @@ export const barcodeLookupSchema = z.object({
 export type BarcodeSuggestionSource = z.infer<typeof barcodeSuggestionSourceSchema>;
 export type BarcodeLookup = z.infer<typeof barcodeLookupSchema>;
 export type BarcodeSuggestion = NonNullable<BarcodeLookup['suggestion']>;
+
+export const bulkCreateProductResultItemSchema = z.object({
+  row: z.number().int().positive().meta({ example: 2 }),
+  name: z.string().meta({ example: 'Agua mineral 500ml' }),
+  status: z.enum(['created', 'skipped', 'error']).meta({ example: 'created' }),
+  productId: z.uuid().optional(),
+  reason: z.string().optional().meta({ example: 'Ya existe un producto con ese nombre' }),
+});
+
+export const bulkCreateProductsResultSchema = z.object({
+  createdCount: z.number().int().nonnegative().meta({ example: 12 }),
+  skippedCount: z.number().int().nonnegative().meta({ example: 1 }),
+  errorCount: z.number().int().nonnegative().meta({ example: 0 }),
+  createdCategories: z.array(z.string()).meta({ example: ['Bebidas'] }),
+  results: z.array(bulkCreateProductResultItemSchema),
+}).meta({ id: 'BulkCreateProductsResult' });
+
+export type BulkCreateProductResultItem = z.infer<typeof bulkCreateProductResultItemSchema>;
+export type BulkCreateProductsResult = z.infer<typeof bulkCreateProductsResultSchema>;

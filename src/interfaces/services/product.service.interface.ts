@@ -1,5 +1,5 @@
 import type { Product, ProductWithStock, ProductListItem, ProductSearchItem, ProductOption } from '../../models/product.model.js';
-import type { CreateProductDTO, UpdateProductDTO } from '../../schemas/product.schema.js';
+import type { BulkCreateProductsDTO, BulkCreateProductsResult, CreateProductDTO, UpdateProductDTO } from '../../schemas/product.schema.js';
 
 export type ListProductFilters = {
   storeId: string;
@@ -15,6 +15,7 @@ import type { PaginatedResult } from '../../types/api.types.js';
 
 export interface IProductService {
   create(storeId: string, productData: CreateProductDTO): Promise<Product>;
+  bulkCreate(storeId: string, data: BulkCreateProductsDTO): Promise<BulkCreateProductsResult>;
   getById(storeId: string, id: string): Promise<ProductWithStock>;
   listAll(filters: ListProductFilters): Promise<PaginatedResult<ProductListItem>>;
   update(storeId: string, id: string, data: UpdateProductDTO): Promise<Product>;

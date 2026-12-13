@@ -713,6 +713,155 @@
         ],
         "type": "object"
       },
+      "BulkCreateProducts": {
+        "properties": {
+          "createMissingCategories": {
+            "default": true,
+            "description": "Si es true, crea automáticamente las categorías indicadas por categoryName que aún no existan en la tienda.",
+            "type": "boolean"
+          },
+          "products": {
+            "items": {
+              "properties": {
+                "barcode": {
+                  "example": "7501030300050",
+                  "maxLength": 50,
+                  "nullable": true,
+                  "type": "string"
+                },
+                "categoryId": {
+                  "example": "550e8400-e29b-41d4-a716-446655440000",
+                  "format": "uuid",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "categoryName": {
+                  "description": "Nombre de la categoría (alternativa a categoryId al importar desde CSV/Excel).",
+                  "example": "Bebidas",
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "nullable": true,
+                  "type": "string"
+                },
+                "minStock": {
+                  "default": 0,
+                  "example": 10,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "name": {
+                  "example": "Agua mineral 500ml",
+                  "maxLength": 50,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "row": {
+                  "description": "Número de fila en el archivo original (1-based) para reportar el resultado.",
+                  "example": 2,
+                  "exclusiveMinimum": true,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "salePrice": {
+                  "example": 2.5,
+                  "maximum": 99999999.99,
+                  "minimum": 0,
+                  "multipleOf": 0.01,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "name",
+                "salePrice"
+              ],
+              "type": "object"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "products"
+        ],
+        "type": "object"
+      },
+      "BulkCreateProductsResult": {
+        "properties": {
+          "createdCategories": {
+            "example": [
+              "Bebidas"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdCount": {
+            "example": 12,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "errorCount": {
+            "example": 0,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "name": {
+                  "example": "Agua mineral 500ml",
+                  "type": "string"
+                },
+                "productId": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "reason": {
+                  "example": "Ya existe un producto con ese nombre",
+                  "type": "string"
+                },
+                "row": {
+                  "example": 2,
+                  "exclusiveMinimum": true,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "status": {
+                  "enum": [
+                    "created",
+                    "skipped",
+                    "error"
+                  ],
+                  "example": "created",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "row",
+                "name",
+                "status"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "skippedCount": {
+            "example": 1,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "createdCount",
+          "skippedCount",
+          "errorCount",
+          "createdCategories",
+          "results"
+        ],
+        "type": "object"
+      },
       "CashMovementPage": {
         "properties": {
           "data": {
@@ -6333,6 +6482,60 @@
           }
         ],
         "summary": "Buscar datos de un producto por código de barras",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/api/product/bulk": {
+      "post": {
+        "description": "Crea hasta 500 productos en una transacción (pensado para importación desde CSV o Excel). Omite duplicados por nombre o código de barras reportando el motivo por fila y, si createMissingCategories es true, crea automáticamente las categorías indicadas por nombre que aún no existan en la tienda.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkCreateProducts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkCreateProductsResult"
+                }
+              }
+            },
+            "description": "Resumen de la importación con detalle por fila."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Importar múltiples productos en lote",
         "tags": [
           "Products"
         ]

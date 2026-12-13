@@ -13,6 +13,15 @@ export default class ProductController {
     }
   }
 
+  static async bulkCreateProducts(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await productService.bulkCreate(req.user!.storeId, req.body);
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async listAllProducts(req: Request, res: Response, next: NextFunction) {
     try {
       const { limit, page, categoryId, searchTerm, stock } = listProductPaginationSchema.parse(req.query)

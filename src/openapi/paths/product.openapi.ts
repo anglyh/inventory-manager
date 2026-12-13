@@ -2,6 +2,8 @@ import z from 'zod';
 import {
   barcodeLookupParamSchema,
   barcodeLookupSchema,
+  bulkCreateProductsResultSchema,
+  bulkCreateProductsSchema,
   createProductSchema,
   listProductPaginationSchema,
   productIdParamSchema,
@@ -57,6 +59,22 @@ registry.registerPath({
     201: jsonResponse('Producto creado.', productResponseSchema),
     ...commonErrors,
     409: errorRef('Conflict'),
+    422: errorRef('ValidationError'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: `${basePath}/bulk`,
+  summary: 'Importar múltiples productos en lote',
+  description: 'Crea hasta 500 productos en una transacción (pensado para importación desde CSV o Excel). Omite duplicados por nombre o código de barras reportando el motivo por fila y, si createMissingCategories es true, crea automáticamente las categorías indicadas por nombre que aún no existan en la tienda.',
+  tags,
+  security: bearerAuth,
+  request: { body: jsonBody(bulkCreateProductsSchema) },
+  responses: {
+    ...adminOnly,
+    201: jsonResponse('Resumen de la importación con detalle por fila.', bulkCreateProductsResultSchema),
+    ...commonErrors,
     422: errorRef('ValidationError'),
   },
 });

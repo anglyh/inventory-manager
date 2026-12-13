@@ -69,3 +69,44 @@ describe('ProductService.update', () => {
     expect(updatedProduct).toEqual(fakeDeactivatedProduct)
   })
 })
+
+describe('ProductService.bulkCreate', () => {
+  it('creates new products, auto-creates missing categories, and skips duplicates', async () => {
+    vi.mocked(mockProductRepo.findExistingNamesAndBarcodes).mockResolvedValueOnce({
+      names: new Set(['agua mineral']),
+      barcodes: new Set(['7501030300050']),
+    });
+    vi.mocked(mockProductRepo.findCategoriesByStore).mockResolvedValueOnce([
+      { id: 'cat-1', name: 'Bebidas' },
+    ]);
+    vi.mocked(mockProductRepo.createCategory).mockResolvedValueOnce({ id: 'cat-2', name: 'Snacks' });
+    vi.mocked(mockProductRepo.create).mockReset();
+    vi.mocked(mockProductRepo.create)
+      .mockResolvedValueOnce({ ...fakeProductWithStock, id: 'p-1', name: 'Jugo de naranja' })
+      .mockResolvedValueOnce({ ...fakeProductWithStock, id: 'p-2', name: 'Galletas de soda' });
+
+    const service = new ProductService(mockProductRepo);
+    const result = await service.bulkCreate('store-1', {
+      createMissingCategories: true,
+      products: [
+        { row: 2, name: 'Agua mineral', salePrice: 2.5, minStock: 5 },
+        { row: 3, name: 'Jugo de naranja', salePrice: 3.5, minStock: 10, categoryName: 'bebidas' },
+        { row: 4, name: 'Galletas de soda', salePrice: 1.5, minStock: 0, categoryName: 'Snacks', barcode: '11111111' },
+        { row: 5, name: 'Galletas de soda', salePrice: 1.5, minStock: 0 },
+        { row: 6, name: 'Otro producto', salePrice: 4.0, minStock: 0, barcode: '7501030300050' },
+      ],
+    });
+
+    expect(result.createdCount).toBe(2);
+    expect(result.skippedCount).toBe(3);
+    expect(result.errorCount).toBe(0);
+    expect(result.createdCategories).toEqual(['Snacks']);
+    expect(result.results.map(r => [r.row, r.status])).toEqual([
+      [2, 'skipped'],
+      [3, 'created'],
+      [4, 'created'],
+      [5, 'skipped'],
+      [6, 'skipped'],
+    ]);
+  });
+});

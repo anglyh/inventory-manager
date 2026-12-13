@@ -44,6 +44,40 @@ export default class ProductRepository implements IProductRepository {
     return result.rows.length > 0;
   }
 
+  /**
+   * Devuelve todos los nombres (en minúsculas) y códigos de barras existentes en la tienda,
+   * incluidos los desactivados, ya que los índices únicos aplican sobre toda la tabla.
+   */
+  async findExistingNamesAndBarcodes(storeId: string, client: PoolClient): Promise<{ names: Set<string>; barcodes: Set<string> }> {
+    const { rows } = await client.query<{ lower_name: string; barcode: string | null }>(
+      `SELECT lower(name) AS lower_name, barcode FROM ${TABLES.PRODUCT} WHERE store_id = $1`,
+      [storeId],
+    );
+    const names = new Set<string>();
+    const barcodes = new Set<string>();
+    for (const row of rows) {
+      names.add(row.lower_name);
+      if (row.barcode) barcodes.add(row.barcode);
+    }
+    return { names, barcodes };
+  }
+
+  async findCategoriesByStore(storeId: string, client: PoolClient): Promise<Array<{ id: string; name: string }>> {
+    const { rows } = await client.query<{ id: string; name: string }>(
+      `SELECT id, name FROM ${TABLES.CATEGORY} WHERE store_id = $1`,
+      [storeId],
+    );
+    return rows;
+  }
+
+  async createCategory(storeId: string, name: string, client: PoolClient): Promise<{ id: string; name: string }> {
+    const { rows } = await client.query<{ id: string; name: string }>(
+      `INSERT INTO ${TABLES.CATEGORY} (store_id, name) VALUES ($1, $2) RETURNING id, name`,
+      [storeId, name.trim()],
+    );
+    return rows[0]!;
+  }
+
   async listAll(filters: ListProductQuery): Promise<ProductListItem[]> {
     const { limit, offset, ...rest } = filters
     const { conditions, params } = this.buildWhereClause(rest)

@@ -20,6 +20,9 @@ export interface IProductRepository {
   findForStore(storeId: string, productId: string, client?: PoolClient): Promise<ProductWithStock | null>;
   findByBarcode(storeId: string, barcode: string): Promise<Pick<Product, 'id' | 'name'> | null>;
   categoryBelongsToStore(storeId: string, categoryId: string, client: PoolClient): Promise<boolean>;
+  findExistingNamesAndBarcodes(storeId: string, client: PoolClient): Promise<{ names: Set<string>; barcodes: Set<string> }>;
+  findCategoriesByStore(storeId: string, client: PoolClient): Promise<Array<{ id: string; name: string }>>;
+  createCategory(storeId: string, name: string, client: PoolClient): Promise<{ id: string; name: string }>;
   listAll(filters: ListProductQuery): Promise<ProductListItem[]>;
   count(filters: ProductCountQuery): Promise<number>;
   create(storeId: string, productData: CreateProductDTO, client: PoolClient): Promise<Product>;

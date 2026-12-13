@@ -63,9 +63,15 @@ export function errorHandler(
 
   if (err instanceof PG.DatabaseError) {
     if (err.code === '23505') {
+      const constraintMessage =
+        err.constraint === 'product_store_name_unique'
+          ? 'Ya existe un producto con ese nombre'
+          : err.constraint === 'product_store_barcode_unique'
+            ? 'Ya existe un producto con ese código de barras'
+            : 'El registro ya existe';
       const response: ApiErrorResponse = {
         success: false,
-        error: { code: 'CONFLICT', message: 'El registro ya existe' }
+        error: { code: 'CONFLICT', message: constraintMessage }
       };
       return res.status(409).json(response);
     }

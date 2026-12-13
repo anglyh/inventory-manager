@@ -1,6 +1,6 @@
 import type { PoolClient } from 'pg';
 import type { Product, ProductWithStock, ProductListItem, ProductSearchItem, ProductOption } from '../../models/product.model.js';
-import type { CreateProductDTO, UpdateProductDTO } from '../../schemas/product.schema.js';
+import type { CreateProductDTO, ProductSort, UpdateProductDTO } from '../../schemas/product.schema.js';
 
 export type ListProductQuery = {
   storeId: string;
@@ -9,6 +9,7 @@ export type ListProductQuery = {
   withoutCategory?: boolean | undefined;
   /** Solo productos con stock en o bajo el mínimo. */
   lowStock?: boolean | undefined;
+  sort?: ProductSort | undefined;
   limit: number;
   offset: number
 }

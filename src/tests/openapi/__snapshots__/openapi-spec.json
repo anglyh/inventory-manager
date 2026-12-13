@@ -6340,6 +6340,19 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Orden por precio: \"price_asc\" (menor a mayor) o \"price_desc\" (mayor a menor). Por defecto ordena por nombre.",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "enum": [
+                "price_asc",
+                "price_desc"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {

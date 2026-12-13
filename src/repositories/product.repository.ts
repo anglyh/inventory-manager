@@ -86,6 +86,12 @@ export default class ProductRepository implements IProductRepository {
     const whereClause = conditions.length 
       ? `WHERE ${conditions.join(' AND ')} AND p.is_active = true`
       : '';
+
+    const orderBy = rest.sort === 'price_asc'
+      ? 'p.sale_price ASC, p.name ASC'
+      : rest.sort === 'price_desc'
+        ? 'p.sale_price DESC, p.name ASC'
+        : `${rest.lowStock ? 'p.stock - p.min_stock ASC, ' : ''}p.name ASC`;
     
     const text = `
       SELECT 
@@ -103,7 +109,7 @@ export default class ProductRepository implements IProductRepository {
       FROM ${VIEWS.PRODUCT_WITH_STOCK} AS p
       LEFT JOIN ${TABLES.CATEGORY} AS c ON p.category_id = c.id
       ${whereClause}
-      ORDER BY ${rest.lowStock ? 'p.stock - p.min_stock ASC, ' : ''}p.name ASC
+      ORDER BY ${orderBy}
       LIMIT $${params.length + 1} OFFSET $${params.length + 2}
     `;
 

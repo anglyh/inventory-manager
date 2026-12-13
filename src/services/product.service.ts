@@ -153,12 +153,12 @@ export default class ProductService implements IProductService {
   }
 
   async listAll(filters: ListProductFilters): Promise<PaginatedResult<ProductListItem>> {
-    const { storeId, categoryIds, withoutCategory, lowStock, search, limit, page } = filters
+    const { storeId, categoryIds, withoutCategory, lowStock, sort, search, limit, page } = filters
 
     const offset = (page - 1) * limit;
 
     const [products, totalProducts] = await Promise.all([
-      this.productRepo.listAll({ storeId, categoryIds, withoutCategory, lowStock, search, limit, offset }),
+      this.productRepo.listAll({ storeId, categoryIds, withoutCategory, lowStock, sort, search, limit, offset }),
       this.productRepo.count({ storeId, categoryIds, withoutCategory, lowStock, search })
     ])
 

@@ -33,4 +33,13 @@ describe('Product list category filter', () => {
       expect(sql).toContain('p.stock <= p.min_stock');
     }
   });
+
+  it('orders products by sale_price ascending or descending when sort is provided', async () => {
+    vi.mocked(query).mockResolvedValue({ rows: [] } as never);
+    await repo.listAll({ storeId: 's1', sort: 'price_asc', limit: 12, offset: 0 });
+    await repo.listAll({ storeId: 's1', sort: 'price_desc', limit: 12, offset: 0 });
+
+    expect(vi.mocked(query).mock.calls[0]?.[0]).toContain('ORDER BY p.sale_price ASC, p.name ASC');
+    expect(vi.mocked(query).mock.calls[1]?.[0]).toContain('ORDER BY p.sale_price DESC, p.name ASC');
+  });
 });

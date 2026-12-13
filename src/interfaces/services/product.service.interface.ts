@@ -1,5 +1,5 @@
 import type { Product, ProductWithStock, ProductListItem, ProductSearchItem, ProductOption } from '../../models/product.model.js';
-import type { BulkCreateProductsDTO, BulkCreateProductsResult, CreateProductDTO, UpdateProductDTO } from '../../schemas/product.schema.js';
+import type { BulkCreateProductsDTO, BulkCreateProductsResult, CreateProductDTO, ProductSort, UpdateProductDTO } from '../../schemas/product.schema.js';
 
 export type ListProductFilters = {
   storeId: string;
@@ -8,6 +8,7 @@ export type ListProductFilters = {
   withoutCategory?: boolean | undefined;
   /** Solo productos con stock en o bajo el mínimo. */
   lowStock?: boolean | undefined;
+  sort?: ProductSort | undefined;
   page: number;
   limit: number;
 }

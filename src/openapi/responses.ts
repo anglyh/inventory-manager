@@ -5,7 +5,7 @@ import { registerSchema, registry } from './registry.js';
 export const apiErrorSchema = z.object({
   success: z.literal(false),
   error: z.object({
-    code: z.enum(['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT', 'BAD_REQUEST', 'INTERNAL_ERROR', 'INVALID_JSON', 'DB_ERROR', 'VALIDATION_ERROR']),
+    code: z.enum(['UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT', 'BAD_REQUEST', 'INTERNAL_ERROR', 'INVALID_JSON', 'DB_ERROR', 'VALIDATION_ERROR', 'TOO_MANY_REQUESTS', 'SERVICE_UNAVAILABLE']),
     message: z.string(),
     field: z.string().optional().meta({ description: 'Opcional. Campo asociado al error, cuando corresponde.' }),
     fields: z.array(z.object({ field: z.string(), message: z.string() })).optional()

@@ -18,4 +18,7 @@ export const env = {
   JWT_SECRET: requireEnv('JWT_SECRET'),
   // Off by default: only the first account can sign up. Set to true to let someone register a new store.
   ALLOW_REGISTRATION: process.env.ALLOW_REGISTRATION === 'true',
+  // Optional: enables extracting product lists from photos using Google Gemini API.
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY?.trim() || undefined,
+  GEMINI_MODEL: process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
 }

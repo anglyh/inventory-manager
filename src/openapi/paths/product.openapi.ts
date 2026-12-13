@@ -5,6 +5,8 @@ import {
   bulkCreateProductsResultSchema,
   bulkCreateProductsSchema,
   createProductSchema,
+  extractProductsFromImageResultSchema,
+  extractProductsFromImageSchema,
   listProductPaginationSchema,
   productIdParamSchema,
   productOptionSchema,
@@ -74,6 +76,22 @@ registry.registerPath({
   responses: {
     ...adminOnly,
     201: jsonResponse('Resumen de la importación con detalle por fila.', bulkCreateProductsResultSchema),
+    ...commonErrors,
+    422: errorRef('ValidationError'),
+  },
+});
+
+registry.registerPath({
+  method: 'post',
+  path: `${basePath}/extract-from-image`,
+  summary: 'Extraer borrador de productos desde una foto usando IA (Gemini)',
+  description: 'Analiza una imagen (foto de estante, etiquetas, lista o boleta) con Google Gemini y devuelve un borrador estructurado de productos para revisar y editar antes de confirmar con POST /api/product/bulk. Requiere GEMINI_API_KEY en el servidor.',
+  tags,
+  security: bearerAuth,
+  request: { body: jsonBody(extractProductsFromImageSchema) },
+  responses: {
+    ...adminOnly,
+    200: jsonResponse('Lista borrador de productos detectados en la imagen.', extractProductsFromImageResultSchema),
     ...commonErrors,
     422: errorRef('ValidationError'),
   },

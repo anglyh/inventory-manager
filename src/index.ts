@@ -43,7 +43,7 @@ const corsOptions: cors.CorsOptions = {
 app.use(cors(corsOptions));
 // Express 5 no acepta `*` como path en route matching.
 // El middleware `cors()` ya responde preflights por defecto.
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(cookieParser());
 
 let dbInitPromise: Promise<void> | undefined;

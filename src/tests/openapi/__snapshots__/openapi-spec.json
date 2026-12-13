@@ -576,7 +576,9 @@
                   "INTERNAL_ERROR",
                   "INVALID_JSON",
                   "DB_ERROR",
-                  "VALIDATION_ERROR"
+                  "VALIDATION_ERROR",
+                  "TOO_MANY_REQUESTS",
+                  "SERVICE_UNAVAILABLE"
                 ],
                 "type": "string"
               },
@@ -2001,6 +2003,84 @@
           "OUTSIDE"
         ],
         "type": "string"
+      },
+      "ExtractProductsFromImage": {
+        "properties": {
+          "imageBase64": {
+            "description": "Imagen codificada en base64 (sin o con prefijo data URL).",
+            "maxLength": 6500000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "mimeType": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/jpeg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "imageBase64",
+          "mimeType"
+        ],
+        "type": "object"
+      },
+      "ExtractProductsFromImageResult": {
+        "properties": {
+          "model": {
+            "example": "gemini-3.5-flash-lite",
+            "type": "string"
+          },
+          "products": {
+            "items": {
+              "properties": {
+                "barcode": {
+                  "example": "7750182005814",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "categoryName": {
+                  "example": "Bebidas",
+                  "nullable": true,
+                  "type": "string"
+                },
+                "minStock": {
+                  "example": 5,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "name": {
+                  "example": "Agua San Mateo 600ml",
+                  "type": "string"
+                },
+                "salePrice": {
+                  "description": "Precio detectado o null si no aparece en la imagen.",
+                  "example": 2.5,
+                  "minimum": 0,
+                  "nullable": true,
+                  "type": "number"
+                }
+              },
+              "required": [
+                "name",
+                "salePrice",
+                "minStock",
+                "barcode",
+                "categoryName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "products",
+          "model"
+        ],
+        "type": "object"
       },
       "GuardianRelation": {
         "enum": [
@@ -6553,6 +6633,60 @@
           }
         ],
         "summary": "Importar múltiples productos en lote",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/api/product/extract-from-image": {
+      "post": {
+        "description": "Analiza una imagen (foto de estante, etiquetas, lista o boleta) con Google Gemini y devuelve un borrador estructurado de productos para revisar y editar antes de confirmar con POST /api/product/bulk. Requiere GEMINI_API_KEY en el servidor.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractProductsFromImage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractProductsFromImageResult"
+                }
+              }
+            },
+            "description": "Lista borrador de productos detectados en la imagen."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/DatabaseUnavailable"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Extraer borrador de productos desde una foto usando IA (Gemini)",
         "tags": [
           "Products"
         ]

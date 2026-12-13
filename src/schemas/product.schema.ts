@@ -200,3 +200,27 @@ export const bulkCreateProductsResultSchema = z.object({
 
 export type BulkCreateProductResultItem = z.infer<typeof bulkCreateProductResultItemSchema>;
 export type BulkCreateProductsResult = z.infer<typeof bulkCreateProductsResultSchema>;
+
+export const extractProductsFromImageSchema = z.object({
+  imageBase64: z.string('Imagen requerida').min(1, 'Imagen requerida').max(6_500_000, 'La imagen es demasiado grande (máximo ~5 MB)')
+    .meta({ description: 'Imagen codificada en base64 (sin o con prefijo data URL).' }),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp'])
+    .meta({ example: 'image/jpeg' }),
+}).meta({ id: 'ExtractProductsFromImage' });
+
+export const extractedProductDraftSchema = z.object({
+  name: z.string().meta({ example: 'Agua San Mateo 600ml' }),
+  salePrice: z.number().nonnegative().nullable().meta({ example: 2.5, description: 'Precio detectado o null si no aparece en la imagen.' }),
+  minStock: z.number().int().nonnegative().meta({ example: 5 }),
+  barcode: z.string().nullable().meta({ example: '7750182005814' }),
+  categoryName: z.string().nullable().meta({ example: 'Bebidas' }),
+});
+
+export const extractProductsFromImageResultSchema = z.object({
+  products: z.array(extractedProductDraftSchema),
+  model: z.string().meta({ example: 'gemini-3.5-flash-lite' }),
+}).meta({ id: 'ExtractProductsFromImageResult' });
+
+export type ExtractProductsFromImageDTO = z.infer<typeof extractProductsFromImageSchema>;
+export type ExtractedProductDraft = z.infer<typeof extractedProductDraftSchema>;
+export type ExtractProductsFromImageResult = z.infer<typeof extractProductsFromImageResultSchema>;

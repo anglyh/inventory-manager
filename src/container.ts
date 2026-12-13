@@ -25,6 +25,7 @@ import StayService from './services/stay.service.js';
 import ExpenseRepository from './repositories/expense.repository.js';
 import ExpenseService from './services/expense.service.js';
 import BarcodeLookupService from './services/barcode-lookup.service.js';
+import ProductImageExtractService from './services/product-image-extract.service.js';
 import RefreshTokenRepository from './repositories/refresh-token.repository.js';
 import RefreshTokenService from './services/refresh-token.service.js';
 import { env } from './config.js';
@@ -47,6 +48,10 @@ const refreshTokenRepo = new RefreshTokenRepository();
 export const refreshTokenService = new RefreshTokenService(refreshTokenRepo, userRepo);
 export const productService = new ProductService(productRepo);
 export const barcodeLookupService = new BarcodeLookupService(productRepo);
+export const productImageExtractService = new ProductImageExtractService(categoryRepo, {
+  apiKey: env.GEMINI_API_KEY,
+  model: env.GEMINI_MODEL,
+});
 export const inventoryMovementService = new InventoryMovementService(
   inventoryMovementRepo,
   productRepo,

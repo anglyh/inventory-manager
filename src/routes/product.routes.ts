@@ -1,8 +1,9 @@
 import express, { Router } from "express"
 import { validateBody, validateParams } from '../middlewares/zod-validation.middleware.js';
-import { bulkCreateProductsSchema, createProductSchema, updateProductSchema, productIdParamSchema } from '../schemas/product.schema.js';
+import { bulkCreateProductsSchema, createProductSchema, extractProductsFromImageSchema, updateProductSchema, productIdParamSchema } from '../schemas/product.schema.js';
 import ProductController from '../controllers/product.controller.js';
 import { requireAdmin } from '../middlewares/auth.middleware.js';
+import { imageExtractLimiter } from '../middlewares/rate-limit.middleware.js';
 
 const productRouter: Router = express.Router();
 
@@ -18,6 +19,7 @@ productRouter.use(requireAdmin);
 
 productRouter.post("/", validateBody(createProductSchema), ProductController.createProduct)
 productRouter.post("/bulk", validateBody(bulkCreateProductsSchema), ProductController.bulkCreateProducts)
+productRouter.post("/extract-from-image", imageExtractLimiter, validateBody(extractProductsFromImageSchema), ProductController.extractFromImage)
 productRouter.put("/:id", validateParams(productIdParamSchema), validateBody(updateProductSchema), ProductController.updateProduct)
 productRouter.delete("/:id", validateParams(productIdParamSchema), ProductController.delete)
 

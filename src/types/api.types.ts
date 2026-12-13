@@ -38,7 +38,9 @@ export type ErrorCode =
   | 'INTERNAL_ERROR'
   | 'INVALID_JSON'
   | 'DB_ERROR'
-  | 'VALIDATION_ERROR';
+  | 'VALIDATION_ERROR'
+  | 'TOO_MANY_REQUESTS'
+  | 'SERVICE_UNAVAILABLE';
 
 interface BaseApiError {
   code: ErrorCode;

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { barcodeLookupService, productService } from '../container.js';
+import { barcodeLookupService, productImageExtractService, productService } from '../container.js';
 import { BadRequestError } from '../errors/app.error.js';
 import { listProductPaginationSchema } from '../schemas/product.schema.js';
 
@@ -17,6 +17,15 @@ export default class ProductController {
     try {
       const result = await productService.bulkCreate(req.user!.storeId, req.body);
       res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async extractFromImage(req: Request, res: Response, next: NextFunction) {
+    try {
+      const result = await productImageExtractService.extract(req.user!.storeId, req.body);
+      res.status(200).json(result);
     } catch (err) {
       next(err);
     }

@@ -15,8 +15,8 @@ describe('Product body numeric fields', () => {
     expect(updateProductSchema.safeParse({ ...base, salePrice: 2.5, minStock }).success).toBe(false);
   });
 
-  it('accepts numeric values and defaults minStock to 0 on create', () => {
-    expect(createProductSchema.parse({ ...base, salePrice: 2.5 })).toMatchObject({ salePrice: 2.5, minStock: 0 });
+  it('accepts numeric values and defaults minStock to 5 on create', () => {
+    expect(createProductSchema.parse({ ...base, salePrice: 2.5 })).toMatchObject({ salePrice: 2.5, minStock: 5 });
     expect(updateProductSchema.parse({ ...base, salePrice: 0, minStock: 10 })).toMatchObject({ salePrice: 0, minStock: 10 });
   });
 });

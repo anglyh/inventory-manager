@@ -16,7 +16,7 @@ const categoryIdSchema = z.uuid('ID de categoría inválido').nullable().optiona
 
 export const createProductSchema = z.object({
   name: nameSchema,
-  minStock: minStockSchema.optional().default(0),
+  minStock: minStockSchema.optional().default(5),
   barcode: barcodeSchema.optional(),
   salePrice: salePriceSchema,
   categoryId: categoryIdSchema,
@@ -35,7 +35,7 @@ export const bulkCreateProductItemSchema = z.object({
     .meta({ description: 'Número de fila en el archivo original (1-based) para reportar el resultado.', example: 2 }),
   name: nameSchema,
   salePrice: salePriceSchema,
-  minStock: minStockSchema.optional().default(0),
+  minStock: minStockSchema.optional().default(5),
   barcode: barcodeSchema.nullable().optional(),
   categoryId: categoryIdSchema,
   categoryName: z.string().trim().min(1, 'Nombre de categoría vacío').max(100, 'Máximo 100 caracteres').nullable().optional()

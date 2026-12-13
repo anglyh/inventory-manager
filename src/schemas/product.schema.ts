@@ -218,8 +218,6 @@ export const extractProductsFromImageSchema = z.object({
     .meta({ description: 'Imagen codificada en base64 (sin o con prefijo data URL).' }),
   mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp'])
     .meta({ example: 'image/jpeg' }),
-  apiKey: z.string().trim().min(10, 'Clave API inválida').max(200, 'Clave API inválida').optional()
-    .meta({ description: 'Opcional. Clave de Google Gemini proporcionada por el administrador cuando GEMINI_API_KEY no está configurada en el servidor.' }),
 }).meta({ id: 'ExtractProductsFromImage' });
 
 export const extractedProductDraftSchema = z.object({

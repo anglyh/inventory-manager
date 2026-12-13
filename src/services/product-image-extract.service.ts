@@ -124,11 +124,10 @@ export default class ProductImageExtractService implements IProductImageExtractS
   }
 
   async extract(storeId: string, data: ExtractProductsFromImageDTO): Promise<ExtractProductsFromImageResult> {
-    const effectiveApiKey = this.apiKey || data.apiKey?.trim();
-    if (!effectiveApiKey) {
+    if (!this.apiKey) {
       throw new AppError(
         'SERVICE_UNAVAILABLE',
-        'Falta configurar la clave de Gemini. Ingresa tu API Key de Google AI Studio o configúrala en el servidor.',
+        'El reconocimiento por foto no está configurado en el servidor (falta GEMINI_API_KEY).',
         503,
       );
     }
@@ -150,7 +149,7 @@ export default class ProductImageExtractService implements IProductImageExtractS
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-goog-api-key': effectiveApiKey,
+          'x-goog-api-key': this.apiKey,
         },
         body: JSON.stringify({
           contents: [

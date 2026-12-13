@@ -34,12 +34,20 @@ describe('Product list category filter', () => {
     }
   });
 
-  it('orders products by sale_price ascending or descending when sort is provided', async () => {
+  it('orders products by sale_price, cost, or stock when sort is provided', async () => {
     vi.mocked(query).mockResolvedValue({ rows: [] } as never);
     await repo.listAll({ storeId: 's1', sort: 'price_asc', limit: 12, offset: 0 });
     await repo.listAll({ storeId: 's1', sort: 'price_desc', limit: 12, offset: 0 });
+    await repo.listAll({ storeId: 's1', sort: 'cost_asc', limit: 12, offset: 0 });
+    await repo.listAll({ storeId: 's1', sort: 'cost_desc', limit: 12, offset: 0 });
+    await repo.listAll({ storeId: 's1', sort: 'stock_asc', limit: 12, offset: 0 });
+    await repo.listAll({ storeId: 's1', sort: 'stock_desc', limit: 12, offset: 0 });
 
     expect(vi.mocked(query).mock.calls[0]?.[0]).toContain('ORDER BY p.sale_price ASC, p.name ASC');
     expect(vi.mocked(query).mock.calls[1]?.[0]).toContain('ORDER BY p.sale_price DESC, p.name ASC');
+    expect(vi.mocked(query).mock.calls[2]?.[0]).toContain('ORDER BY COALESCE(p.unit_cost_avg, 0) ASC, p.name ASC');
+    expect(vi.mocked(query).mock.calls[3]?.[0]).toContain('ORDER BY COALESCE(p.unit_cost_avg, 0) DESC, p.name ASC');
+    expect(vi.mocked(query).mock.calls[4]?.[0]).toContain('ORDER BY p.stock ASC, p.name ASC');
+    expect(vi.mocked(query).mock.calls[5]?.[0]).toContain('ORDER BY p.stock DESC, p.name ASC');
   });
 });

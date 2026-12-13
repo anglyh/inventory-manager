@@ -87,11 +87,18 @@ export default class ProductRepository implements IProductRepository {
       ? `WHERE ${conditions.join(' AND ')} AND p.is_active = true`
       : '';
 
-    const orderBy = rest.sort === 'price_asc'
-      ? 'p.sale_price ASC, p.name ASC'
-      : rest.sort === 'price_desc'
-        ? 'p.sale_price DESC, p.name ASC'
-        : `${rest.lowStock ? 'p.stock - p.min_stock ASC, ' : ''}p.name ASC`;
+    const orderByMap = {
+      price_asc: 'p.sale_price ASC, p.name ASC',
+      price_desc: 'p.sale_price DESC, p.name ASC',
+      cost_asc: 'COALESCE(p.unit_cost_avg, 0) ASC, p.name ASC',
+      cost_desc: 'COALESCE(p.unit_cost_avg, 0) DESC, p.name ASC',
+      stock_asc: 'p.stock ASC, p.name ASC',
+      stock_desc: 'p.stock DESC, p.name ASC',
+    } as const;
+
+    const orderBy = rest.sort
+      ? orderByMap[rest.sort]
+      : `${rest.lowStock ? 'p.stock - p.min_stock ASC, ' : ''}p.name ASC`;
     
     const text = `
       SELECT 

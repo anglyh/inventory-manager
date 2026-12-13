@@ -6342,14 +6342,18 @@
             }
           },
           {
-            "description": "Orden por precio: \"price_asc\" (menor a mayor) o \"price_desc\" (mayor a menor). Por defecto ordena por nombre.",
+            "description": "Orden de resultados: \"price_asc\" | \"price_desc\" (precio), \"cost_asc\" | \"cost_desc\" (costo promedio) o \"stock_asc\" | \"stock_desc\" (stock). Por defecto ordena por nombre.",
             "in": "query",
             "name": "sort",
             "required": false,
             "schema": {
               "enum": [
                 "price_asc",
-                "price_desc"
+                "price_desc",
+                "cost_asc",
+                "cost_desc",
+                "stock_asc",
+                "stock_desc"
               ],
               "type": "string"
             }

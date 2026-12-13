@@ -60,7 +60,14 @@ const paramDoc = (description: string) => ({ param: { description } });
 // Filter value that asks for products without a category.
 const NO_CATEGORY = 'none';
 
-export const productSortSchema = z.enum(['price_asc', 'price_desc']);
+export const productSortSchema = z.enum([
+  'price_asc',
+  'price_desc',
+  'cost_asc',
+  'cost_desc',
+  'stock_asc',
+  'stock_desc',
+]);
 export type ProductSort = z.infer<typeof productSortSchema>;
 
 export const listProductPaginationSchema = z.object({
@@ -89,7 +96,7 @@ export const listProductPaginationSchema = z.object({
   stock: z.enum(['low']).optional()
     .meta(paramDoc('"low": solo productos con stock en o bajo el mínimo (por reponer), los más urgentes primero.')),
   sort: productSortSchema.optional()
-    .meta(paramDoc('Orden por precio: "price_asc" (menor a mayor) o "price_desc" (mayor a menor). Por defecto ordena por nombre.')),
+    .meta(paramDoc('Orden de resultados: "price_asc" | "price_desc" (precio), "cost_asc" | "cost_desc" (costo promedio) o "stock_asc" | "stock_desc" (stock). Por defecto ordena por nombre.')),
 })
 
 export type ListProductPagination = z.infer<typeof listProductPaginationSchema>

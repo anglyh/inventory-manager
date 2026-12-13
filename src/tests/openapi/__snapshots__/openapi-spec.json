@@ -6637,6 +6637,7 @@
     },
     "/api/product/{id}": {
       "delete": {
+        "description": "Si el producto no tiene movimientos de inventario, se elimina definitivamente (liberando nombre y código de barras). Si ya tiene historial, se desactiva para preservar los reportes.",
         "parameters": [
           {
             "description": "ID UUID del producto a eliminar",
@@ -6651,7 +6652,7 @@
         ],
         "responses": {
           "204": {
-            "description": "Producto desactivado. Sin cuerpo de respuesta."
+            "description": "Producto eliminado o desactivado. Sin cuerpo de respuesta."
           },
           "400": {
             "$ref": "#/components/responses/BadRequest"
@@ -6680,7 +6681,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Desactivar un producto",
+        "summary": "Eliminar o desactivar un producto",
         "tags": [
           "Products"
         ]

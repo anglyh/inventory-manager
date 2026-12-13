@@ -138,13 +138,14 @@ registry.registerPath({
 registry.registerPath({
   method: 'delete',
   path: `${basePath}/{id}`,
-  summary: 'Desactivar un producto',
+  summary: 'Eliminar o desactivar un producto',
+  description: 'Si el producto no tiene movimientos de inventario, se elimina definitivamente (liberando nombre y código de barras). Si ya tiene historial, se desactiva para preservar los reportes.',
   tags,
   security: bearerAuth,
   request: { params: idParams('ID UUID del producto a eliminar') },
   responses: {
     ...adminOnly,
-    204: { description: 'Producto desactivado. Sin cuerpo de respuesta.' },
+    204: { description: 'Producto eliminado o desactivado. Sin cuerpo de respuesta.' },
     ...commonErrors,
     404: errorRef('NotFound'),
     422: errorRef('ValidationError'),

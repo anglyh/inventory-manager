@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg';
 import { query } from '../db/index.js';
+import { withTransaction } from '../db/transactions.js';
 import { TABLES, VIEWS } from '../db/tables.js';
 import type { Product, ProductWithStock, ProductListItem, ProductSearchItem, ProductOption } from '../models/product.model.js';
 import type { CreateProductDTO, UpdateProductDTO } from '../schemas/product.schema.js';
@@ -141,14 +142,36 @@ export default class ProductRepository implements IProductRepository {
     return snakeToCamel(rows[0]);
   }
 
+  /**
+   * Elimina físicamente el producto si no tiene movimientos (p. ej. creado por error,
+   * liberando su nombre y código de barras). Si ya tiene historial de inventario, solo
+   * lo desactiva para conservar la integridad de ventas, compras y reportes.
+   */
   async deactivate(storeId: string, id: string): Promise<void> {
-    const result = await query(`
-      UPDATE ${TABLES.PRODUCT}
-      SET is_active = false
-      WHERE store_id = $1 AND id = $2
-      RETURNING id
-    `, [storeId, id]);
-    if (!result.rows[0]) throw new NotFoundError('El producto no existe');
+    await withTransaction(async client => {
+      const { rows } = await client.query<{ has_movements: boolean }>(`
+        SELECT EXISTS (
+          SELECT 1 FROM ${TABLES.INVENTORY_MOVEMENT_ITEM} WHERE product_id = p.id
+        ) AS has_movements
+        FROM ${TABLES.PRODUCT} p
+        WHERE p.store_id = $1 AND p.id = $2
+        FOR UPDATE
+      `, [storeId, id]);
+
+      if (!rows[0]) throw new NotFoundError('El producto no existe');
+
+      if (rows[0].has_movements) {
+        await client.query(
+          `UPDATE ${TABLES.PRODUCT} SET is_active = false WHERE store_id = $1 AND id = $2`,
+          [storeId, id],
+        );
+      } else {
+        await client.query(
+          `DELETE FROM ${TABLES.PRODUCT} WHERE store_id = $1 AND id = $2`,
+          [storeId, id],
+        );
+      }
+    });
   }
 
   async getStock(productId: string, client?: PoolClient): Promise<number> {

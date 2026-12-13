@@ -2006,6 +2006,12 @@
       },
       "ExtractProductsFromImage": {
         "properties": {
+          "apiKey": {
+            "description": "Opcional. Clave de Google Gemini proporcionada por el administrador cuando GEMINI_API_KEY no está configurada en el servidor.",
+            "maxLength": 200,
+            "minLength": 10,
+            "type": "string"
+          },
           "imageBase64": {
             "description": "Imagen codificada en base64 (sin o con prefijo data URL).",
             "maxLength": 6500000,

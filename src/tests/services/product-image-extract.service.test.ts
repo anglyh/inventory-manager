@@ -7,11 +7,30 @@ const mockCategoryRepo = {
 } as unknown as ICategoryRepository;
 
 describe('ProductImageExtractService', () => {
-  it('throws 503 when GEMINI_API_KEY is not configured', async () => {
+  it('throws 503 when neither GEMINI_API_KEY nor request apiKey is provided', async () => {
     const service = new ProductImageExtractService(mockCategoryRepo, { apiKey: undefined });
     await expect(
       service.extract('s1', { imageBase64: 'YWJj', mimeType: 'image/jpeg' }),
     ).rejects.toMatchObject({ statusCode: 503, code: 'SERVICE_UNAVAILABLE' });
+  });
+
+  it('falls back to request apiKey when server GEMINI_API_KEY is unset', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"products":[]}' }] } }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const service = new ProductImageExtractService(mockCategoryRepo, { apiKey: undefined, fetch: fetchMock });
+
+    await service.extract('s1', {
+      imageBase64: 'YWJj',
+      mimeType: 'image/jpeg',
+      apiKey: 'AIzaSyClientProvidedKey1234',
+    });
+
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect((init?.headers as Record<string, string>)['x-goog-api-key']).toBe('AIzaSyClientProvidedKey1234');
   });
 
   it('extracts and sanitizes products from Gemini JSON response', async () => {
